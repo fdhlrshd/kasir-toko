@@ -8,8 +8,8 @@ datasource db {
 }
 model User {
   id           String   @id @default(cuid())
-  namaPengguna String
-  namaToko     String
+  namaPengguna String?
+  namaToko     String?
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
@@ -22,6 +22,10 @@ model Barang {
   id          String   @id @default(cuid())
   userId      String
   namaBarang  String
+  kategori    String?
+  stok        Int      @default(0)
+  stokMin     Int?
+  deskripsi   String?  @db.Text
   fotoUrl     String?
   hargaModal  Int
   hargaJual   Int
@@ -49,13 +53,14 @@ model Penjualan {
 }
 
 model PenjualanItem {
-  id                 String @id @default(cuid())
-  penjualanId        String
-  barangId           String
-  namaBarangSnapshot String
-  hargaJualSnapshot  Int
-  qty                Int
-  subtotal           Int
+  id                  String @id @default(cuid())
+  penjualanId         String
+  barangId            String
+  namaBarangSnapshot  String
+  hargaJualSnapshot   Int
+  hargaModalSnapshot Int?
+  qty                 Int
+  subtotal            Int
 
   penjualan Penjualan @relation(fields: [penjualanId], references: [id], onDelete: Cascade)
   barang    Barang    @relation(fields: [barangId], references: [id], onDelete: Restrict)

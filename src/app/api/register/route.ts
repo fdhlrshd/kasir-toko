@@ -5,18 +5,16 @@ import { hashPassword } from "@/lib/password";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { namaPengguna, namaToko, email, password } = body;
+    const { email, password } = body;
 
-    if (!namaPengguna || !namaToko || !email || !password) {
+    if (!email || !password) {
       return NextResponse.json(
-        { error: "Semua field wajib diisi" },
+        { error: "Email dan password wajib diisi" },
         { status: 400 }
       );
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    const existingUser = await prisma.user.findUnique({ where: { email } });
 
     if (existingUser) {
       return NextResponse.json(
@@ -28,18 +26,10 @@ export async function POST(req: NextRequest) {
     const passwordHash = await hashPassword(password);
 
     const user = await prisma.user.create({
-      data: {
-        namaPengguna,
-        namaToko,
-        email,
-        passwordHash,
-      },
+      data: { email, passwordHash },
     });
 
-    return NextResponse.json(
-      { id: user.id, email: user.email },
-      { status: 201 }
-    );
+    return NextResponse.json({ id: user.id, email: user.email }, { status: 201 });
   } catch (error) {
     console.error("Register error:", error);
     return NextResponse.json(

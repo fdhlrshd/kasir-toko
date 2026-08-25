@@ -31,6 +31,10 @@ export async function POST(req: NextRequest) {
 
   const formData = await req.formData();
   const namaBarang = formData.get("namaBarang") as string;
+  const kategori = formData.get("kategori") as string;
+  const stok = formData.get("stok") as string;
+  const stokMin = formData.get("stokMin") as string;
+  const deskripsi = formData.get("deskripsi") as string;
   const hargaModal = formData.get("hargaModal") as string;
   const hargaJual = formData.get("hargaJual") as string;
   const foto = formData.get("foto") as File | null;
@@ -62,6 +66,10 @@ export async function POST(req: NextRequest) {
     data: {
       userId: (session.user as any).id,
       namaBarang,
+      kategori: kategori || null,
+      stok: stok ? parseInt(stok) : 0,
+      stokMin: stokMin ? parseInt(stok) : 0,
+      deskripsi: deskripsi || null,
       fotoUrl,
       hargaModal: parseInt(hargaModal),
       hargaJual: parseInt(hargaJual),

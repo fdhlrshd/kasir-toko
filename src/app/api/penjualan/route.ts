@@ -39,13 +39,9 @@ export async function POST(req: NextRequest) {
   };
 
   if (!items || items.length === 0) {
-    return NextResponse.json(
-      { error: "Pilih minimal satu barang" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Pilih minimal satu barang" }, { status: 400 });
   }
 
-  // Ambil data barang asli dari database — JANGAN percaya harga yang dikirim dari browser
   const barangIds = items.map((i) => i.barangId);
   const barangData = await prisma.barang.findMany({
     where: { id: { in: barangIds }, userId },
@@ -58,7 +54,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Hitung total pakai harga ASLI dari database, bukan dari input browser
+  // Validasi stok cukup buat tiap barang
+  for (const item of items) {
+    const barang = barangData.find((b) => b.id === item.barangId)!;
+    if (barang.stok < item.qty) {
+      return NextResponse.json(
+        { error: `Stok "${barang.namaBarang}" tidak cukup (tersisa ${barang.stok})` },
+        { status: 400 }
+      );
+    }
+  }
+
   let totalHarga = 0;
   const itemsWithDetail = items.map((item) => {
     const barang = barangData.find((b) => b.id === item.barangId)!;
@@ -68,6 +74,7 @@ export async function POST(req: NextRequest) {
       barangId: barang.id,
       namaBarangSnapshot: barang.namaBarang,
       hargaJualSnapshot: barang.hargaJual,
+      hargaModalSnapshot: barang.hargaModal,
       qty: item.qty,
       subtotal,
     };
@@ -82,17 +89,27 @@ export async function POST(req: NextRequest) {
 
   const kembalian = uangDiterima - totalHarga;
 
-  const penjualan = await prisma.penjualan.create({
-    data: {
-      userId,
-      totalHarga,
-      uangDiterima,
-      kembalian,
-      items: {
-        create: itemsWithDetail,
+  // Simpan transaksi + kurangi stok, dalam 1 transaksi database (semua berhasil atau semua batal)
+  const penjualan = await prisma.$transaction(async (tx) => {
+    const trx = await tx.penjualan.create({
+      data: {
+        userId,
+        totalHarga,
+        uangDiterima,
+        kembalian,
+        items: { create: itemsWithDetail },
       },
-    },
-    include: { items: true },
+      include: { items: true },
+    });
+
+    for (const item of items) {
+      await tx.barang.update({
+        where: { id: item.barangId },
+        data: { stok: { decrement: item.qty } },
+      });
+    }
+
+    return trx;
   });
 
   return NextResponse.json(penjualan, { status: 201 });

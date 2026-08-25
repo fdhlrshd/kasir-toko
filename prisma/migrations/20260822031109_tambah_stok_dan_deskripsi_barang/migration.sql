@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `barang` ADD COLUMN `deskripsi` TEXT NULL,
+    ADD COLUMN `stok` INTEGER NOT NULL DEFAULT 0,
+    ADD COLUMN `stokMin` INTEGER NULL;
