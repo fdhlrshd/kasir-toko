@@ -32,11 +32,11 @@ export async function POST(req: NextRequest) {
   const formData = await req.formData();
   const namaBarang = formData.get("namaBarang") as string;
   const kategori = formData.get("kategori") as string;
-  const stok = formData.get("stok") as string;
-  const stokMin = formData.get("stokMin") as string;
-  const deskripsi = formData.get("deskripsi") as string;
   const hargaModal = formData.get("hargaModal") as string;
   const hargaJual = formData.get("hargaJual") as string;
+  const stokInput = formData.get("stok") as string;
+  const stokMinInput = formData.get("stokMin") as string;
+  const deskripsi = formData.get("deskripsi") as string;
   const foto = formData.get("foto") as File | null;
 
   if (!namaBarang || !hargaModal || !hargaJual) {
@@ -62,17 +62,21 @@ export async function POST(req: NextRequest) {
     fotoUrl = `/uploads/${fileName}`;
   }
 
+  // Nilai stok dan stok minimum diproses TERPISAH — tidak boleh saling menimpa
+  const nilaiStok = stokInput ? parseInt(stokInput, 10) : 0;
+  const nilaiStokMin = stokMinInput && stokMinInput.trim() !== "" ? parseInt(stokMinInput, 10) : null;
+
   const barang = await prisma.barang.create({
     data: {
       userId: (session.user as any).id,
       namaBarang,
       kategori: kategori || null,
-      stok: stok ? parseInt(stok) : 0,
-      stokMin: stokMin ? parseInt(stok) : 0,
-      deskripsi: deskripsi || null,
       fotoUrl,
       hargaModal: parseInt(hargaModal),
       hargaJual: parseInt(hargaJual),
+      stok: nilaiStok,
+      stokMin: nilaiStokMin,
+      deskripsi: deskripsi || null,
     },
   });
 

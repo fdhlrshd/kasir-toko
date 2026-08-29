@@ -31,7 +31,8 @@ type Barang = {
   deskripsi: string | null;
 };
 
-const KATEGORI_OPTIONS = ["Makanan & Minuman", "Sembako", "Perlengkapan", "Lainnya"];
+const KATEGORI_FORM_OPTIONS = ["Makanan & Minuman", "Sembako", "Perlengkapan", "Lainnya"];
+const KATEGORI_FILTER_OPTIONS = ["Makanan & Minuman", "Sembako", "Perlengkapan"];
 const ITEMS_PER_PAGE = 10;
 
 function formatRupiah(angka: number) {
@@ -58,6 +59,10 @@ export default function BarangPage() {
   const [error, setError] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [page, setPage] = useState(1);
+
+  // Modal konfirmasi hapus — custom, bukan pakai confirm() bawaan browser
+  const [deleteTarget, setDeleteTarget] = useState<Barang | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [namaBarang, setNamaBarang] = useState("");
   const [kategori, setKategori] = useState("Lainnya");
@@ -158,20 +163,37 @@ export default function BarangPage() {
     loadBarang();
   }
 
-  async function handleDelete(id: string) {
+  // Buka modal konfirmasi, bukan langsung hapus
+  function requestDelete(item: Barang) {
     setDeleteError("");
-    const konfirmasi = confirm("Yakin ingin menghapus barang ini?");
-    if (!konfirmasi) return;
+    setDeleteTarget(item);
+  }
 
-    const res = await fetch(`/api/barang/${id}`, { method: "DELETE" });
+  // Beneran jalanin hapus, dipanggil dari tombol "Hapus" di dalam modal
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError("");
 
-    if (!res.ok) {
-      const data = await res.json();
-      setDeleteError(data.error || "Gagal menghapus barang");
-      return;
+    try {
+      const res = await fetch(`/api/barang/${deleteTarget.id}`, { method: "DELETE" });
+
+      if (!res.ok) {
+        const data = await res.json();
+        setDeleteError(data.error || "Gagal menghapus barang");
+        setDeleting(false);
+        setDeleteTarget(null);
+        return;
+      }
+
+      setDeleteTarget(null);
+      setDeleting(false);
+      loadBarang();
+    } catch {
+      setDeleteError("Terjadi kesalahan koneksi saat menghapus barang");
+      setDeleting(false);
+      setDeleteTarget(null);
     }
-
-    loadBarang();
   }
 
   const filteredBarang = barangList.filter((item) => {
@@ -256,7 +278,7 @@ export default function BarangPage() {
               className="px-3 py-2.5 rounded-xl border border-border-light bg-background-soft text-xs font-medium text-text-primary focus:outline-none"
             >
               <option value="">Semua Kategori</option>
-              {KATEGORI_OPTIONS.map((k) => (
+              {KATEGORI_FILTER_OPTIONS.map((k) => (
                 <option key={k} value={k}>{k}</option>
               ))}
             </select>
@@ -298,6 +320,7 @@ export default function BarangPage() {
           </div>
         ) : (
           <>
+            {/* DESKTOP TABLE */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -351,7 +374,7 @@ export default function BarangPage() {
                               <Edit3 size={15} />
                             </button>
                             <button
-                              onClick={() => handleDelete(item.id)}
+                              onClick={() => requestDelete(item)}
                               className="p-1.5 rounded-lg hover:bg-danger/10 hover:text-danger transition-colors"
                               title="Hapus"
                             >
@@ -366,6 +389,7 @@ export default function BarangPage() {
               </table>
             </div>
 
+            {/* MOBILE LIST */}
             <div className="block md:hidden divide-y divide-border-light">
               {paginatedBarang.map((item) => {
                 const status = getStatusStok(item);
@@ -407,13 +431,15 @@ export default function BarangPage() {
 
                     <div className="flex items-center justify-end gap-2 text-xs">
                       <button
+                        type="button"
                         onClick={() => openEditForm(item)}
                         className="px-3 py-1.5 rounded-lg border border-border-light text-text-secondary flex items-center gap-1 font-semibold"
                       >
                         <Edit3 size={13} /> Edit
                       </button>
                       <button
-                        onClick={() => handleDelete(item.id)}
+                        type="button"
+                        onClick={() => requestDelete(item)}
                         className="px-3 py-1.5 rounded-lg bg-danger/10 text-danger flex items-center gap-1 font-semibold"
                       >
                         <Trash2 size={13} /> Hapus
@@ -453,6 +479,45 @@ export default function BarangPage() {
         )}
       </div>
 
+      {/* MODAL KONFIRMASI HAPUS — custom, gantiin confirm() bawaan browser */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            onClick={() => !deleting && setDeleteTarget(null)}
+            className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
+          />
+          <div className="relative w-full max-w-sm bg-background rounded-2xl shadow-2xl p-6 text-left">
+            <div className="w-12 h-12 rounded-2xl bg-danger/10 text-danger flex items-center justify-center mb-4">
+              <Trash2 size={22} />
+            </div>
+            <h3 className="text-base font-bold text-text-primary mb-1">Hapus Barang?</h3>
+            <p className="text-sm text-text-secondary mb-6">
+              Barang <span className="font-semibold text-text-primary">"{deleteTarget.namaBarang}"</span> akan dihapus permanen dan tidak bisa dikembalikan.
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="flex-1 px-4 py-2.5 rounded-xl border border-border-light text-text-primary text-sm font-semibold hover:bg-background-soft transition-all disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                disabled={deleting}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-danger text-white text-sm font-bold hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                {deleting && <Loader2 size={14} className="animate-spin" />}
+                {deleting ? "Menghapus..." : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DRAWER FORM */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div onClick={() => setShowForm(false)} className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" />
@@ -514,7 +579,7 @@ export default function BarangPage() {
                     onChange={(e) => setKategori(e.target.value)}
                     className="px-3.5 py-2.5 rounded-xl border border-border-light bg-background-soft text-sm text-text-primary focus:outline-none focus:border-border-brand"
                   >
-                    {KATEGORI_OPTIONS.map((k) => (
+                    {KATEGORI_FORM_OPTIONS.map((k) => (
                       <option key={k} value={k}>{k}</option>
                     ))}
                   </select>

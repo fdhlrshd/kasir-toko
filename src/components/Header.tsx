@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation"; // Hook baru
+import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Store, Bell, ChevronDown, LogOut, Settings, AlertTriangle } from "lucide-react";
 

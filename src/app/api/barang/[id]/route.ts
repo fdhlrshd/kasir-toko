@@ -30,11 +30,11 @@ export async function PUT(
   const formData = await req.formData();
   const namaBarang = formData.get("namaBarang") as string;
   const kategori = formData.get("kategori") as string;
-  const stok = formData.get("stok") as string;
-  const stokMin = formData.get("stokMin") as string;
-  const deskripsi = formData.get("deskripsi") as string;
   const hargaModal = formData.get("hargaModal") as string;
   const hargaJual = formData.get("hargaJual") as string;
+  const stokInput = formData.get("stok") as string;
+  const stokMinInput = formData.get("stokMin") as string;
+  const deskripsi = formData.get("deskripsi") as string;
   const foto = formData.get("foto") as File | null;
 
   let fotoUrl = existing.fotoUrl;
@@ -58,16 +58,20 @@ export async function PUT(
     fotoUrl = `/uploads/${fileName}`;
   }
 
+  // Nilai stok dan stok minimum diproses TERPISAH — tidak boleh saling menimpa
+  const nilaiStok = stokInput ? parseInt(stokInput, 10) : 0;
+  const nilaiStokMin = stokMinInput && stokMinInput.trim() !== "" ? parseInt(stokMinInput, 10) : null;
+
   const updated = await prisma.barang.update({
     where: { id },
     data: {
       namaBarang,
       kategori: kategori || null,
-      stok: stok ? parseInt(stok) : 0,
-      stokMin:stokMin ? parseInt(stokMin) : null,
-      deskripsi: deskripsi || null,
       hargaModal: parseInt(hargaModal),
       hargaJual: parseInt(hargaJual),
+      stok: nilaiStok,
+      stokMin: nilaiStokMin,
+      deskripsi: deskripsi || null,
       fotoUrl,
     },
   });
