@@ -6,16 +6,32 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
 model User {
   id           String   @id @default(cuid())
   namaPengguna String?
   namaToko     String?
   email        String   @unique
-  passwordHash String
+  passwordHash String?
   createdAt    DateTime @default(now())
 
-  barang     Barang[]
-  penjualan  Penjualan[]
+  barang             Barang[]
+  penjualan          Penjualan[]
+  passwordResetToken PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Barang {

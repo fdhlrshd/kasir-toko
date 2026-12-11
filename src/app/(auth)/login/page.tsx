@@ -45,12 +45,21 @@ function ChecklistItem({ met, label }: { met: boolean; label: string }) {
   );
 }
 
-function GoogleButton({ label, onClick }: { label: string; onClick?: () => void }) {
+function GoogleButton({
+  label,
+  onClick,
+  disabled = false,
+}: {
+  label: string;
+  onClick?: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="w-full h-10 flex items-center justify-center gap-2.5 border border-border-light rounded-xl text-xs sm:text-sm font-semibold text-text-primary bg-background hover:bg-background-soft hover:border-border-medium hover:-translate-y-0.5 transition-all active:scale-95 shadow-sm"
+      disabled={disabled}
+      className="w-full h-10 flex items-center justify-center gap-2.5 border border-border-light rounded-xl text-xs sm:text-sm font-semibold text-text-primary bg-background hover:bg-background-soft hover:border-border-medium hover:-translate-y-0.5 transition-all active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <svg className="w-4 h-4" viewBox="0 0 24 24">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -93,6 +102,7 @@ function AuthContent() {
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const [regForm, setRegForm] = useState({ email: "", password: "", confirmPassword: "" });
   const [regError, setRegError] = useState("");
@@ -116,6 +126,13 @@ function AuthContent() {
     passwordValid &&
     passwordChecks.matches &&
     agreeReg;
+
+  async function handleGoogleAuth() {
+    setLoginError("");
+    setRegError("");
+    setGoogleLoading(true);
+    await signIn("google", { callbackUrl: "/dashboard" });
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -303,7 +320,11 @@ function AuthContent() {
                 <div className="flex-1 h-px bg-border-light" />
               </div>
 
-              <GoogleButton label="Daftar dengan Google" />
+              <GoogleButton
+                label={googleLoading ? "Mengalihkan..." : "Daftar dengan Google"}
+                onClick={handleGoogleAuth}
+                disabled={googleLoading}
+              />
             </form>
 
             <div className="mt-4 text-center md:hidden pt-3 border-t border-border-light">
@@ -373,7 +394,7 @@ function AuthContent() {
                   }
                 />
                 <div className="flex justify-end mt-1">
-                  <a href="#" className="text-xs font-medium text-brand-primary hover:underline">
+                  <a href="/forgot-password" className="text-xs font-medium text-brand-primary hover:underline">
                     Lupa password?
                   </a>
                 </div>
@@ -394,7 +415,11 @@ function AuthContent() {
                 <div className="flex-1 h-px bg-border-light" />
               </div>
 
-              <GoogleButton label="Masuk dengan Google" />
+              <GoogleButton
+                label={googleLoading ? "Mengalihkan..." : "Masuk dengan Google"}
+                onClick={handleGoogleAuth}
+                disabled={googleLoading}
+              />
             </form>
 
             <div className="mt-4 text-center md:hidden pt-3 border-t border-border-light">

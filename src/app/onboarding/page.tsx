@@ -1,20 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
-import { 
-  User, 
-  Store, 
-  Info, 
-  ArrowRight, 
-  Loader2, 
-  Lock 
+import {
+  User,
+  Store,
+  Info,
+  ArrowRight,
+  Loader2,
+  Lock,
 } from "lucide-react";
 
 export default function OnboardingPage() {
-  const router = useRouter();
   const { update } = useSession();
 
   const [namaPengguna, setNamaPengguna] = useState("");
@@ -31,22 +29,24 @@ export default function OnboardingPage() {
       const res = await fetch("/api/onboarding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ namaPengguna, namaToko }),
+        body: JSON.stringify({
+          namaPengguna: namaPengguna.trim(),
+          namaToko: namaToko.trim(),
+        }),
       });
 
+      const data = await res.json().catch(() => ({}));
+
       if (!res.ok) {
-        const data = await res.json();
         setError(data.error || "Gagal menyimpan data");
         setLoading(false);
         return;
       }
 
       await update();
-      router.push("/dashboard");
-      router.refresh();
+      window.location.replace("/dashboard");
     } catch {
       setError("Terjadi kesalahan koneksi. Coba lagi.");
-    } finally {
       setLoading(false);
     }
   }
@@ -54,10 +54,8 @@ export default function OnboardingPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-text-primary flex items-center justify-center p-4 sm:p-6">
       <div className="max-w-5xl w-full bg-white border border-border-light rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        
         {/* --- PANEL KIRI: HANYA TAMPIL DI DESKTOP (HIDDEN DI MOBILE) --- */}
         <div className="hidden lg:flex lg:col-span-5 border-r border-border-light relative items-center justify-center bg-slate-50/40 p-6 overflow-hidden">
-          
           {/* Logo Brand Melayang di Atas Gambar */}
           <div className="absolute top-6 left-6 z-10">
             <div className="flex items-center gap-2.5 bg-white/80 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/60 shadow-sm">
@@ -84,7 +82,6 @@ export default function OnboardingPage() {
         {/* --- PANEL KANAN: FORM ONBOARDING --- */}
         <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center text-left bg-white h-full">
           <div className="w-full max-w-sm mx-auto">
-            
             {/* Header Brand (Hanya Tampil di Mobile) */}
             <div className="flex lg:hidden items-center justify-center gap-2.5 mb-6">
               <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white bg-brand-primary shadow-sm">
@@ -123,7 +120,6 @@ export default function OnboardingPage() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
-              
               {/* Field: Nama Pengguna */}
               <div className="flex flex-col gap-1.5">
                 <label className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
@@ -160,9 +156,12 @@ export default function OnboardingPage() {
               <div className="p-3 sm:p-3.5 rounded-2xl bg-blue-50/60 border border-blue-100 flex items-start gap-2.5 sm:gap-3 text-xs">
                 <Info size={16} className="text-brand-primary shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-brand-primary block text-xs">Tips</span>
+                  <span className="font-bold text-brand-primary block text-xs">
+                    Tips
+                  </span>
                   <span className="text-[10px] sm:text-[11px] text-text-secondary leading-tight block mt-0.5">
-                    Gunakan nama yang mudah diingat dan sesuai dengan identitas tokomu.
+                    Gunakan nama yang mudah diingat dan sesuai dengan identitas
+                    tokomu.
                   </span>
                 </div>
               </div>
@@ -187,12 +186,11 @@ export default function OnboardingPage() {
             {/* Footer Lock Text */}
             <p className="flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] text-text-muted text-center mt-4 sm:mt-5">
               <Lock size={12} className="shrink-0" />
-              Data kamu aman dan hanya digunakan untuk keperluan aplikasi Kasir Toko.
+              Data kamu aman dan hanya digunakan untuk keperluan aplikasi Kasir
+              Toko.
             </p>
-
           </div>
         </div>
-
       </div>
     </div>
   );

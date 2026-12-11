@@ -1,4 +1,4 @@
-x# Kasir Toko
+# Kasir Toko
 
 Aplikasi kasir (Point of Sale) berbasis web untuk membantu pemilik toko mengelola transaksi penjualan, stok barang, dan laporan keuangan secara sederhana dan real-time.
 
