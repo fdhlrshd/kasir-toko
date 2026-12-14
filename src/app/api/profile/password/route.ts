@@ -20,8 +20,8 @@ export async function POST(req: NextRequest) {
   }
 
   const user = await prisma.user.findUnique({ where: { id: (session.user as any).id } });
-  if (!user) {
-    return NextResponse.json({ error: "Pengguna tidak ditemukan" }, { status: 404 });
+  if (!user || !user.passwordHash) {
+    return NextResponse.json({ error: "Pengguna tidak ditemukan atau tidak menggunakan password" }, { status: 404 });
   }
 
   const valid = await verifyPassword(passwordLama, user.passwordHash);

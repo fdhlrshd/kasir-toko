@@ -40,11 +40,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated & uploads
 /src/generated/
 /public/uploads/*
 !/public/uploads/.gitkeep
 
-echo .agents/ >> .gitignore
-echo .claude/ >> .gitignore
-echo .windsurf/ >> .gitignore
-echo skills-lock.json >> .gitignore
+# ai tools / agents
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
