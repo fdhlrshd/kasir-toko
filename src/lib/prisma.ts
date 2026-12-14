@@ -6,13 +6,31 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
+  const dbUrl = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null;
+
+  const host = dbUrl?.hostname || process.env.DB_HOST;
+  const port = dbUrl?.port ? Number(dbUrl.port) : Number(process.env.DB_PORT || 3306);
+  const user = dbUrl?.username ? decodeURIComponent(dbUrl.username) : process.env.DB_USER;
+  const password = dbUrl?.password
+    ? decodeURIComponent(dbUrl.password)
+    : process.env.DB_PASSWORD;
+  const database =
+    (dbUrl?.pathname && dbUrl.pathname.replace(/^\//, "")) || process.env.DB_NAME;
+
+  const useSsl =
+    dbUrl?.searchParams.has("sslaccept") ||
+    dbUrl?.searchParams.get("ssl") === "true" ||
+    Boolean(host && host.includes("tidbcloud.com"));
+
   const adapter = new PrismaMariaDb({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
+    host,
+    port,
+    user,
+    password,
+    database,
+    ...(useSsl ? { ssl: { rejectUnauthorized: true } } : {}),
   });
+
   return new PrismaClient({ adapter });
 }
 
